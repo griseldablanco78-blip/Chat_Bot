@@ -1,0 +1,209 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agendar Cita - VITALIX</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #3498db; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #2980b9; }
+        .success { color: #27ae60; background: #d5f4e6; padding: 10px; border-radius: 4px; margin-top: 10px; }
+        .error { color: #e74c3c; background: #fadbd8; padding: 10px; border-radius: 4px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💆 Agendar Cita - VITALIX</h1>
+
+        <form id="citaForm">
+            <div class="form-group">
+                <label for="cliente_nombre">Nombre completo:</label>
+                <input type="text" id="cliente_nombre" required>
+            </div>
+
+            <div class="form-group">
+                <label for="cliente_email">Email:</label>
+                <input type="email" id="cliente_email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="cliente_telefono">Teléfono:</label>
+                <input type="tel" id="cliente_telefono">
+            </div>
+
+            <div class="form-group">
+                <label for="especialidad">Especialidad:</label>
+                <select id="especialidad" required onchange="cargarEmpleados()">
+                    <option value="">Seleccione una especialidad</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="empleado">Empleado:</label>
+                <select id="empleado" required onchange="cargarHorarios()">
+                    <option value="">Primero seleccione especialidad</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="fecha">Fecha:</label>
+                <input type="date" id="fecha" required onchange="cargarHorarios()">
+            </div>
+
+            <div class="form-group">
+                <label for="hora">Horario disponible:</label>
+                <select id="hora" required>
+                    <option value="">Primero seleccione empleado y fecha</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="notas">Notas adicionales:</label>
+                <textarea id="notas" rows="3"></textarea>
+            </div>
+
+            <button type="submit">📅 Agendar Cita</button>
+        </form>
+
+        <div id="mensaje"></div>
+    </div>
+
+    <script>
+        let especialidades = [];
+        let empleados = [];
+        let horarios = [];
+
+        // Cargar especialidades al iniciar
+        window.onload = function() {
+            cargarEspecialidades();
+        };
+
+        async function cargarEspecialidades() {
+            try {
+                const response = await fetch('/api/especialidades');
+                const data = await response.json();
+
+                const select = document.getElementById('especialidad');
+                select.innerHTML = '<option value="">Seleccione una especialidad</option>';
+
+                data.especialidades.forEach(esp => {
+                    const option = document.createElement('option');
+                    option.value = esp.id;
+                    option.textContent = esp.nombre;
+                    select.appendChild(option);
+                });
+
+                especialidades = data.especialidades;
+            } catch (error) {
+                console.error('Error cargando especialidades:', error);
+            }
+        }
+
+        async function cargarEmpleados() {
+            const especialidadId = document.getElementById('especialidad').value;
+            if (!especialidadId) return;
+
+            try {
+                const response = await fetch(`/api/empleados/${especialidadId}`);
+                const data = await response.json();
+
+                const select = document.getElementById('empleado');
+                select.innerHTML = '<option value="">Seleccione un empleado</option>';
+
+                data.empleados.forEach(emp => {
+                    const option = document.createElement('option');
+                    option.value = emp.id;
+                    option.textContent = `${emp.nombre} ${emp.apellido}`;
+                    select.appendChild(option);
+                });
+
+                empleados = data.empleados;
+            } catch (error) {
+                console.error('Error cargando empleados:', error);
+            }
+        }
+
+        async function cargarHorarios() {
+            const empleadoId = document.getElementById('empleado').value;
+            const fecha = document.getElementById('fecha').value;
+            if (!empleadoId || !fecha) return;
+
+            try {
+                const response = await fetch(`/api/horarios-disponibles/${empleadoId}/${fecha}`);
+                const data = await response.json();
+
+                const select = document.getElementById('hora');
+                select.innerHTML = '<option value="">Seleccione un horario</option>';
+
+                data.horarios.forEach(hora => {
+                    const dt = new Date(hora);
+                    const option = document.createElement('option');
+                    option.value = hora;
+                    option.textContent = dt.toLocaleString('es-AR', {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    select.appendChild(option);
+                });
+
+                horarios = data.horarios;
+            } catch (error) {
+                console.error('Error cargando horarios:', error);
+            }
+        }
+
+        document.getElementById('citaForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const formData = {
+                cliente_nombre: document.getElementById('cliente_nombre').value,
+                cliente_email: document.getElementById('cliente_email').value,
+                cliente_telefono: document.getElementById('cliente_telefono').value,
+                empleado_id: document.getElementById('empleado').value,
+                especialidad_id: document.getElementById('especialidad').value,
+                fecha_hora: document.getElementById('hora').value,
+                duracion_minutos: 60,
+                notas: document.getElementById('notas').value
+            };
+
+            try {
+                const response = await fetch('/api/citas', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+                const mensajeDiv = document.getElementById('mensaje');
+
+                if (response.ok) {
+                    mensajeDiv.className = 'success';
+                    mensajeDiv.textContent = `✅ ${result.mensaje} (ID: ${result.cita_id})`;
+                    // Limpiar formulario
+                    document.getElementById('citaForm').reset();
+                } else {
+                    mensajeDiv.className = 'error';
+                    mensajeDiv.textContent = `❌ Error: ${result.detail || 'Error desconocido'}`;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('mensaje').className = 'error';
+                document.getElementById('mensaje').textContent = '❌ Error de conexión';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Empleados - VITALIX</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f5f5f5; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; }
+        .empleado-card { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 8px; }
+        .horarios-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+        .horario-item { background: #f8f9fa; padding: 8px; border-radius: 4px; font-size: 0.9em; }
+        .btn { background: #3498db; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; margin: 2px; }
+        .btn:hover { background: #2980b9; }
+        .btn-danger { background: #e74c3c; }
+        .btn-danger:hover { background: #c0392b; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        .dias-semana { display: flex; gap: 10px; flex-wrap: wrap; }
+        .dia-checkbox { display: flex; align-items: center; gap: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>👥 Panel de Empleados - VITALIX</h1>
+
+        <div id="empleados-list">
+            <!-- Los empleados se cargarán aquí -->
+        </div>
+    </div>
+
+    <script>
+        let empleados = {{ empleados|tojson }};
+        let especialidades = {{ especialidades|tojson }};
+
+        // Crear mapa de especialidades
+        const especialidadesMap = {};
+        especialidades.forEach(esp => {
+            especialidadesMap[esp.id] = esp.nombre;
+        });
+
+        const diasSemana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+        window.onload = function() {
+            renderEmpleados();
+        };
+
+        function renderEmpleados() {
+            const container = document.getElementById('empleados-list');
+            container.innerHTML = '';
+
+            empleados.forEach(emp => {
+                const card = document.createElement('div');
+                card.className = 'empleado-card';
+
+                const especialidadesNombres = emp.especialidades.map(id => especialidadesMap[id] || id);
+
+                card.innerHTML = `
+                    <h3>${emp.nombre} ${emp.apellido}</h3>
+                    <p><strong>Email:</strong> ${emp.email}</p>
+                    <p><strong>Teléfono:</strong> ${emp.telefono || 'No especificado'}</p>
+                    <p><strong>Especialidades:</strong> ${especialidadesNombres.join(', ')}</p>
+
+                    <h4>Horarios Disponibles:</h4>
+                    <div class="horarios-grid" id="horarios-${emp.id}">
+                        ${renderHorarios(emp.horarios)}
+                    </div>
+
+                    <button class="btn" onclick="editarHorarios('${emp.id}')">✏️ Editar Horarios</button>
+                    <button class="btn" onclick="verCitas('${emp.id}')">📅 Ver Citas</button>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        function renderHorarios(horarios) {
+            if (!horarios || horarios.length === 0) {
+                return '<p style="color: #666; font-style: italic;">No hay horarios configurados</p>';
+            }
+
+            return horarios.map(h => `
+                <div class="horario-item">
+                    <strong>${diasSemana[h.dia_semana]}</strong><br>
+                    ${h.hora_inicio} - ${h.hora_fin}
+                    ${!h.activo ? '<br><em>(Inactivo)</em>' : ''}
+                </div>
+            `).join('');
+        }
+
+        function editarHorarios(empleadoId) {
+            const empleado = empleados.find(e => e.id === empleadoId);
+            if (!empleado) return;
+
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;
+                z-index: 1000;
+            `;
+
+            modal.innerHTML = `
+                <div style="background: white; padding: 20px; border-radius: 8px; max-width: 500px; width: 90%;">
+                    <h3>Editar Horarios - ${empleado.nombre} ${empleado.apellido}</h3>
+
+                    <form id="horariosForm">
+                        <div class="dias-semana">
+                            ${diasSemana.map((dia, index) => `
+                                <div class="dia-checkbox">
+                                    <input type="checkbox" id="dia-${index}" ${esDiaActivo(empleado.horarios, index) ? 'checked' : ''}>
+                                    <label for="dia-${index}">${dia}</label>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="form-group">
+                            <label>Hora de inicio:</label>
+                            <input type="time" id="hora_inicio" value="${getHoraInicio(empleado.horarios)}" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Hora de fin:</label>
+                            <input type="time" id="hora_fin" value="${getHoraFin(empleado.horarios)}" required>
+                        </div>
+
+                        <button type="submit" class="btn">💾 Guardar</button>
+                        <button type="button" class="btn btn-danger" onclick="cerrarModal()">❌ Cancelar</button>
+                    </form>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            document.getElementById('horariosForm').addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                const horarios = [];
+                for (let i = 0; i < 7; i++) {
+                    if (document.getElementById(`dia-${i}`).checked) {
+                        horarios.push({
+                            dia_semana: i,
+                            hora_inicio: document.getElementById('hora_inicio').value,
+                            hora_fin: document.getElementById('hora_fin').value,
+                            activo: true
+                        });
+                    }
+                }
+
+                try {
+                    const response = await fetch(`/api/empleados/${empleadoId}/horarios`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(horarios)
+                    });
+
+                    if (response.ok) {
+                        empleado.horarios = horarios;
+                        renderEmpleados();
+                        cerrarModal();
+                        alert('Horarios actualizados exitosamente');
+                    } else {
+                        alert('Error actualizando horarios');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Error de conexión');
+                }
+            });
+        }
+
+        function esDiaActivo(horarios, diaSemana) {
+            return horarios.some(h => h.dia_semana === diaSemana && h.activo);
+        }
+
+        function getHoraInicio(horarios) {
+            const horario = horarios.find(h => h.activo);
+            return horario ? horario.hora_inicio : '09:00';
+        }
+
+        function getHoraFin(horarios) {
+            const horario = horarios.find(h => h.activo);
+            return horario ? horario.hora_fin : '17:00';
+        }
+
+        function cerrarModal() {
+            const modal = document.querySelector('[style*="position: fixed"]');
+            if (modal) modal.remove();
+        }
+
+        function verCitas(empleadoId) {
+            window.open(`/api/citas/empleado/${empleadoId}`, '_blank');
+        }
+    </script>
+</body>
+</html>

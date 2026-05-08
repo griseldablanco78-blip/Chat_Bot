@@ -1,0 +1,3 @@
+# API key removida por seguridad.
+# No subas claves en tu repositorio.
+# Guarda la clave en un archivo .env o en variables de entorno.

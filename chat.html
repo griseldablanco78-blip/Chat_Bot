@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VITALIX Chat - Prueba de Concepto</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            height: 80vh;
+            max-height: 700px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px 12px 0 0;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .header .status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ff6b6b;
+            animation: blink 1s infinite;
+        }
+        
+        .status-dot.conectado {
+            background: #51cf66;
+            animation: none;
+        }
+        
+        @keyframes blink {
+            0%, 50%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .mensajes {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        
+        .mensaje {
+            margin-bottom: 16px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .mensaje-item {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+        
+        .mensaje-item.usuario {
+            justify-content: flex-end;
+        }
+        
+        .mensaje-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        
+        .mensaje-avatar.vitalix {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .mensaje-avatar.usuario {
+            background: #e9ecef;
+            color: #495057;
+        }
+        
+        .mensaje-contenido {
+            background: white;
+            border-radius: 12px;
+            padding: 12px 16px;
+            max-width: 70%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            line-height: 1.4;
+            font-size: 14px;
+        }
+        
+        .mensaje-item.usuario .mensaje-contenido {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+        }
+        
+        .entrada-area {
+            padding: 16px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 12px;
+            border-radius: 0 0 12px 12px;
+        }
+        
+        .entrada-input {
+            flex: 1;
+            border: 1px solid #ddd;
+            border-radius: 24px;
+            padding: 12px 16px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        
+        .entrada-input:focus {
+            border-color: #667eea;
+        }
+        
+        .btn-enviar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 20px;
+            transition: transform 0.2s;
+        }
+        
+        .btn-enviar:hover:not(:disabled) {
+            transform: scale(1.05);
+        }
+        
+        .btn-enviar:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .toolbar {
+            padding: 12px;
+            background: white;
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .btn-toolbar {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        
+        .btn-toolbar:hover {
+            background: #f8f9fa;
+            border-color: #667eea;
+            color: #667eea;
+        }
+        
+        .error {
+            background: #ffe0e0;
+            color: #c92a2a;
+            border-left: 4px solid #c92a2a;
+        }
+        
+        .info {
+            background: #e0f2fe;
+            color: #0369a1;
+            border-left: 4px solid #0369a1;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #666;
+        }
+        
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💆 VITALIX</h1>
+            <div class="status">
+                <span class="status-dot"></span>
+                <span id="status-text">Conectando...</span>
+            </div>
+        </div>
+        
+        <div class="toolbar">
+            <button class="btn-toolbar" onclick="solicitarCatalogo()">📚 Catálogo</button>
+            <button class="btn-toolbar" onclick="solicitarInfo()">ℹ️ Info</button>
+            <button class="btn-toolbar" onclick="ping()">🔌 Ping</button>
+            <button class="btn-toolbar" onclick="limpiarMensajes()">🗑️ Limpiar</button>
+        </div>
+        
+        <div class="mensajes" id="mensajes"></div>
+        
+        <div class="entrada-area">
+            <input
+                type="text"
+                class="entrada-input"
+                id="entrada"
+                placeholder="Escribe tu pregunta..."
+                onkeypress="if(event.key === 'Enter') enviarPregunta()"
+            >
+            <button class="btn-enviar" id="btn-enviar" onclick="enviarPregunta()">
+                ➤
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ================================================================
+        // CONFIGURACIÓN
+        // ================================================================
+        
+        const WS_URL = "ws://localhost:8000/ws";
+        let ws = null;
+        let conectado = false;
+        
+        // ================================================================
+        // CONEXIÓN WEBSOCKET
+        // ================================================================
+        
+        function conectar() {
+            console.log("🔌 Intentando conectar a", WS_URL);
+            
+            ws = new WebSocket(WS_URL);
+            
+            ws.onopen = () => {
+                conectado = true;
+                console.log("✅ Conectado a VITALIX");
+                actualizarStatus("Conectado", true);
+                agregarMensajeInfo("✅ Conectado a VITALIX. ¡Bienvenido!");
+            };
+            
+            ws.onmessage = (evento) => {
+                try {
+                    const datos = JSON.parse(evento.data);
+                    procesarMensaje(datos);
+                } catch (e) {
+                    console.error("Error parseando JSON:", e);
+                    agregarMensajeError("Error: respuesta inválida del servidor");
+                }
+            };
+            
+            ws.onerror = (error) => {
+                console.error("❌ Error WebSocket:", error);
+                agregarMensajeError("Error de conexión con el servidor");
+            };
+            
+            ws.onclose = () => {
+                conectado = false;
+                console.log("👋 Desconectado de VITALIX");
+                actualizarStatus("Desconectado", false);
+                agregarMensajeError("Desconectado del servidor. Reconectando en 3s...");
+                setTimeout(conectar, 3000);
+            };
+        }
+        
+        // ================================================================
+        // ENVÍO DE MENSAJES
+        // ================================================================
+        
+        function enviar(tipo, contenido = "") {
+            if (!conectado) {
+                agregarMensajeError("No conectado al servidor");
+                return false;
+            }
+            
+            const mensaje = { tipo, contenido };
+            console.log("📤 Enviando:", mensaje);
+            
+            try {
+                ws.send(JSON.stringify(mensaje));
+                return true;
+            } catch (e) {
+                console.error("Error al enviar:", e);
+                agregarMensajeError("Error al enviar mensaje");
+                return false;
+            }
+        }
+        
+        function enviarPregunta() {
+            const entrada = document.getElementById("entrada");
+            const pregunta = entrada.value.trim();
+            
+            if (!pregunta) return;
+            
+            agregarMensajeUsuario(pregunta);
+            agregarMensajeCargando();
+            
+            enviar("pregunta", pregunta);
+            entrada.value = "";
+            entrada.focus();
+        }
+        
+        function solicitarCatalogo() {
+            agregarMensajeCargando();
+            enviar("catalogo", "");
+        }
+        
+        function solicitarInfo() {
+            agregarMensajeCargando();
+            enviar("info", "");
+        }
+        
+        function ping() {
+            console.log("🔌 Ping");
+            enviar("ping", "");
+        }
+        
+        // ================================================================
+        // PROCESAMIENTO DE RESPUESTAS
+        // ================================================================
+        
+        function procesarMensaje(datos) {
+            const { tipo, contenido, timestamp } = datos;
+            
+            console.log("📥 Recibido:", tipo);
+            
+            // Remover último mensaje de carga si existe
+            removerUltimoCargando();
+            
+            if (tipo === "respuesta") {
+                agregarMensajeVitalix(contenido);
+            } else if (tipo === "catalogo") {
+                agregarMensajeVitalix(contenido);
+            } else if (tipo === "info") {
+                agregarMensajeInfo(contenido);
+            } else if (tipo === "pong") {
+                agregarMensajeInfo("✅ Pong - Servidor respondiendo correctamente");
+            } else if (tipo === "error") {
+                agregarMensajeError(contenido);
+            } else {
+                agregarMensajeInfo(contenido);
+            }
+        }
+        
+        // ================================================================
+        // MOSTRAR MENSAJES
+        // ================================================================
+        
+        function agregarMensajeUsuario(texto) {
+            const div = document.getElementById("mensajes");
+            const item = document.createElement("div");
+            item.className = "mensaje-item usuario";
+            item.innerHTML = `
+                <div class="mensaje-contenido">${escaparHTML(texto)}</div>
+                <div class="mensaje-avatar usuario">👤</div>
+            `;
+            div.appendChild(item);
+            div.scrollTop = div.scrollHeight;
+        }
+        
+        function agregarMensajeVitalix(texto) {
+            const div = document.getElementById("mensajes");
+            const item = document.createElement("div");
+            item.className = "mensaje-item";
+            item.innerHTML = `
+                <div class="mensaje-avatar vitalix">🤖</div>
+                <div class="mensaje-contenido">${formatearTexto(texto)}</div>
+            `;
+            div.appendChild(item);
+            div.scrollTop = div.scrollHeight;
+        }
+        
+        function agregarMensajeInfo(texto) {
+            const div = document.getElementById("mensajes");
+            const item = document.createElement("div");
+            item.className = "mensaje-item";
+            item.innerHTML = `
+                <div class="mensaje-contenido info">${formatearTexto(texto)}</div>
+            `;
+            div.appendChild(item);
+            div.scrollTop = div.scrollHeight;
+        }
+        
+        function agregarMensajeError(texto) {
+            const div = document.getElementById("mensajes");
+            const item = document.createElement("div");
+            item.className = "mensaje-item";
+            item.innerHTML = `
+                <div class="mensaje-contenido error">❌ ${escaparHTML(texto)}</div>
+            `;
+            div.appendChild(item);
+            div.scrollTop = div.scrollHeight;
+        }
+        
+        function agregarMensajeCargando() {
+            const div = document.getElementById("mensajes");
+            const item = document.createElement("div");
+            item.className = "mensaje-item";
+            item.id = "mensaje-cargando";
+            item.innerHTML = `
+                <div class="mensaje-avatar vitalix">🤖</div>
+                <div class="mensaje-contenido loading">
+                    <div class="spinner"></div>
+                    <span>VITALIX está pensando...</span>
+                </div>
+            `;
+            div.appendChild(item);
+            div.scrollTop = div.scrollHeight;
+        }
+        
+        function removerUltimoCargando() {
+            const elemento = document.getElementById("mensaje-cargando");
+            if (elemento) elemento.remove();
+        }
+        
+        function limpiarMensajes() {
+            document.getElementById("mensajes").innerHTML = "";
+            agregarMensajeInfo("💬 Conversación limpiada");
+        }
+        
+        // ================================================================
+        // UTILIDADES
+        // ================================================================
+        
+        function escaparHTML(texto) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return texto.replace(/[&<>"']/g, m => map[m]);
+        }
+        
+        function formatearTexto(texto) {
+            // Preservar saltos de línea, escapar HTML
+            return escaparHTML(texto)
+                .replace(/\n/g, '<br>')
+                .replace(/━━━━━━/g, '━'.repeat(20));
+        }
+        
+        function actualizarStatus(texto, conectado) {
+            const statusDot = document.querySelector(".status-dot");
+            const statusText = document.getElementById("status-text");
+            const btnEnviar = document.getElementById("btn-enviar");
+            
+            statusText.textContent = texto;
+            
+            if (conectado) {
+                statusDot.classList.add("conectado");
+                btnEnviar.disabled = false;
+            } else {
+                statusDot.classList.remove("conectado");
+                btnEnviar.disabled = true;
+            }
+        }
+        
+        // ================================================================
+        // INICIO
+        // ================================================================
+        
+        window.onload = () => {
+            console.log("🚀 Iniciando VITALIX Chat");
+            conectar();
+            
+            // Focus en entrada
+            document.getElementById("entrada").focus();
+        };
+    </script>
+</body>
+</html>
